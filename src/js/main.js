@@ -39,7 +39,22 @@ function init() {
     if (event.code === 'Space') {
       event.preventDefault();
       game.handleInput();
+      return;
     }
+    if (
+      event.code.startsWith('Arrow') ||
+      event.code === 'KeyW' ||
+      event.code === 'KeyA' ||
+      event.code === 'KeyS' ||
+      event.code === 'KeyD'
+    ) {
+      event.preventDefault();
+      game.setKey(event.code, true);
+    }
+  });
+
+  window.addEventListener('keyup', (event) => {
+    game.setKey(event.code, false);
   });
 }
 

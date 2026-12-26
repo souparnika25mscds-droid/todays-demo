@@ -1,4 +1,5 @@
 import { CavernEnvironment } from './environment.js';
+import { Player } from './player.js';
 
 /**
  * Core game engine, canvas rendering loop, and timing logic for Amber Metronome.
@@ -19,6 +20,7 @@ export class GameEngine {
 
     // Timing & animation state
     this.animationFrameId = null;
+    this.lastFrameTime = 0;
     this.lastBeatTime = 0;
     this.beatProgress = 0;
     this.feedbackText = '';
@@ -26,6 +28,10 @@ export class GameEngine {
 
     this.environment = canvas
       ? new CavernEnvironment(canvas.width, canvas.height)
+      : null;
+
+    this.player = canvas
+      ? new Player({ x: canvas.width / 2, y: canvas.height - 96 })
       : null;
   }
 
@@ -46,7 +52,9 @@ export class GameEngine {
 
     if (this.isRunning) {
       this.audio?.init();
-      this.lastBeatTime = performance.now();
+      const now = performance.now();
+      this.lastFrameTime = now;
+      this.lastBeatTime = now;
       this.beatProgress = 0;
       this._startLoop();
     } else {
@@ -58,6 +66,15 @@ export class GameEngine {
 
     this._notifyState();
     return this.isRunning;
+  }
+
+  /**
+   * Forward keyboard state to the player character.
+   * @param {string} code
+   * @param {boolean} isPressed
+   */
+  setKey(code, isPressed) {
+    this.player?.setKey(code, isPressed);
   }
 
   /**
@@ -114,6 +131,11 @@ export class GameEngine {
    * @param {number} timestamp
    */
   update(timestamp) {
+    const dt = this.lastFrameTime
+      ? Math.min((timestamp - this.lastFrameTime) / 1000, 0.05)
+      : 0;
+    this.lastFrameTime = timestamp;
+
     const elapsed = timestamp - this.lastBeatTime;
     if (elapsed >= this.beatInterval) {
       this.lastBeatTime = timestamp - (elapsed % this.beatInterval);
@@ -122,6 +144,15 @@ export class GameEngine {
 
     if (this.feedbackAlpha > 0) {
       this.feedbackAlpha = Math.max(0, this.feedbackAlpha - 0.03);
+    }
+
+    if (this.player && this.canvas) {
+      this.player.update(dt, {
+        minX: 68,
+        maxX: this.canvas.width - 68,
+        minY: 96,
+        maxY: this.canvas.height - 64
+      });
     }
   }
 
@@ -147,6 +178,7 @@ export class GameEngine {
 
     this._drawMetronomeRing(ctx, centerX, centerY);
     this._drawBeatPulse(ctx, centerX, centerY);
+    this.player?.render(ctx);
     this._drawFeedback(ctx, centerX, centerY - 108);
     this._drawPrompt(ctx, centerX, centerY);
   }
