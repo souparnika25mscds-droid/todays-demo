@@ -13,9 +13,23 @@
     </header>
 
     <main class="game-stage">
-      <div class="hud-bar">
-        <span id="bpm-display">120 BPM</span>
-        <span id="status-display">Ready</span>
+      <div class="hud-bar" aria-label="Game HUD">
+        <div class="hud-item">
+          <span class="hud-label">Tempo</span>
+          <span id="bpm-display" class="hud-value">120 BPM</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">Score</span>
+          <span id="score-display" class="hud-value">0</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">Streak</span>
+          <span id="streak-display" class="hud-value">0x</span>
+        </div>
+        <div class="hud-item hud-status">
+          <span class="hud-label">Status</span>
+          <span id="status-display" class="hud-value">Ready</span>
+        </div>
       </div>
       <canvas id="game-canvas" width="640" height="420" aria-label="Amber Metronome Game Canvas"></canvas>
     </main>
