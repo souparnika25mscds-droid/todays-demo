@@ -17,8 +17,15 @@ export class GameEngine {
     // Essential game variables
     this.timing = new TimingSystem(bpm);
     this.bpm = bpm;
-    this.targetBpm = 144;
-    this.syncTolerance = 6;
+    this.stages = [
+      { targetBpm: 144, tolerance: 6, intervalScale: 1.0 },
+      { targetBpm: 96, tolerance: 5, intervalScale: 0.75 },
+      { targetBpm: 162, tolerance: 4, intervalScale: 0.6 },
+      { targetBpm: 78, tolerance: 3, intervalScale: 0.5 }
+    ];
+    this.stageIndex = 0;
+    this.targetBpm = this.stages[0].targetBpm;
+    this.syncTolerance = this.stages[0].tolerance;
     this.isSynced = false;
     this.beatInterval = this.timing.beatInterval;
     this.isRunning = false;
@@ -163,9 +170,31 @@ export class GameEngine {
       this.streak += 1;
       this.feedbackText = 'TEMPO SYNCED!';
       this.feedbackAlpha = 1;
+      this._advanceStage();
     } else if (!nowSynced) {
       this.isSynced = false;
     }
+  }
+
+  /**
+   * Advance to the next tempo pattern and increase platform speed/difficulty.
+   */
+  _advanceStage() {
+    this.stageIndex = (this.stageIndex + 1) % this.stages.length;
+    const stage = this.stages[this.stageIndex];
+    this.targetBpm = stage.targetBpm;
+    this.syncTolerance = stage.tolerance;
+    this.isSynced = false;
+
+    const baseIntervals = [2, 2, 4];
+    this.platforms.forEach((platform, i) => {
+      platform.intervalBeats = Math.max(0.5, baseIntervals[i % baseIntervals.length] * stage.intervalScale);
+      if (this.stageIndex >= 2) {
+        platform.cadence = 'double';
+      } else {
+        platform.cadence = i === 1 ? 'pulse' : 'steady';
+      }
+    });
   }
 
   /**
@@ -325,7 +354,7 @@ export class GameEngine {
     ctx.fillStyle = this.isSynced ? '#fbbf24' : '#a8a29e';
     const label = this.isSynced
       ? `SYNCED (${this.bpm} BPM)`
-      : `Target Cadence: ${this.targetBpm} BPM  (Q/E or Drag)`;
+      : `Stage ${this.stageIndex + 1} · Target: ${this.targetBpm} BPM (±${this.syncTolerance}) · Q/E or Drag`;
     ctx.fillText(label, cx, y);
     ctx.restore();
   }
