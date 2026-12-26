@@ -1,5 +1,6 @@
 import { CavernEnvironment } from './environment.js';
 import { Player } from './player.js';
+import { AmberMetronome } from './metronome.js';
 
 /**
  * Core game engine, canvas rendering loop, and timing logic for Amber Metronome.
@@ -32,6 +33,10 @@ export class GameEngine {
 
     this.player = canvas
       ? new Player({ x: canvas.width / 2, y: canvas.height - 96 })
+      : null;
+
+    this.metronome = canvas
+      ? new AmberMetronome({ x: canvas.width / 2, y: canvas.height / 2 - 42, bpm })
       : null;
   }
 
@@ -178,11 +183,10 @@ export class GameEngine {
       ctx.fillRect(0, 0, width, height);
     }
 
-    this._drawMetronomeRing(ctx, centerX, centerY);
-    this._drawBeatPulse(ctx, centerX, centerY);
+    this.metronome?.render(ctx, this.beatProgress, this.isRunning);
     this.player?.render(ctx);
     this._drawFeedback(ctx, centerX, centerY - 108);
-    this._drawPrompt(ctx, centerX, centerY);
+    this._drawPrompt(ctx, centerX, centerY + 95);
   }
 
   _drawMetronomeRing(ctx, cx, cy) {
