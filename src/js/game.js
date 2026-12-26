@@ -21,15 +21,16 @@ export class GameEngine {
     this.timing = new TimingSystem(bpm);
     this.bpm = bpm;
     this.stages = [
-      { name: 'Intro', targetBpm: 144, tolerance: 6, intervalScale: 1.0, resinEnabled: false },
-      { name: 'Stage 2', targetBpm: 96, tolerance: 5, intervalScale: 0.75, resinEnabled: true },
-      { name: 'Stage 3', targetBpm: 162, tolerance: 4, intervalScale: 0.6, resinEnabled: true },
-      { name: 'Stage 4', targetBpm: 78, tolerance: 3, intervalScale: 0.5, resinEnabled: true }
+      { name: 'Intro', targetBpm: 144, tolerance: 6, intervalScale: 1.0, resinEnabled: false, waterEnabled: false, waterStep: 28 },
+      { name: 'Level 2', targetBpm: 96, tolerance: 5, intervalScale: 0.75, resinEnabled: true, waterEnabled: true, waterStep: 28 },
+      { name: 'Level 3', targetBpm: 162, tolerance: 4, intervalScale: 0.6, resinEnabled: true, waterEnabled: true, waterStep: 34 },
+      { name: 'Level 4', targetBpm: 78, tolerance: 3, intervalScale: 0.5, resinEnabled: true, waterEnabled: true, waterStep: 40 }
     ];
     this.stageIndex = 0;
     this.targetBpm = this.stages[0].targetBpm;
     this.syncTolerance = this.stages[0].tolerance;
     this.resinEnabled = this.stages[0].resinEnabled;
+    this.waterEnabled = this.stages[0].waterEnabled;
     this.isSynced = false;
     this.beatInterval = this.timing.beatInterval;
     this.isRunning = false;
@@ -207,6 +208,10 @@ export class GameEngine {
     this.targetBpm = stage.targetBpm;
     this.syncTolerance = stage.tolerance;
     this.resinEnabled = stage.resinEnabled;
+    this.waterEnabled = stage.waterEnabled;
+    if (this.water) {
+      this.water.riseStep = stage.waterStep;
+    }
     this.isSynced = false;
 
     const baseIntervals = [2, 2, 4];
@@ -344,7 +349,7 @@ export class GameEngine {
     }
 
     this.metronome?.update(dt, this.isRunning);
-    this.water?.update(dt, this.isRunning);
+    this.water?.update(dt, this.isRunning && this.waterEnabled);
 
     if (this.water) {
       const surfaceY = this.water.getSurfaceY();
@@ -423,7 +428,7 @@ export class GameEngine {
   }
 
   _drawWaterTimer(ctx, x, y) {
-    if (!this.water) return;
+    if (!this.water || !this.waterEnabled) return;
     const remaining = this.water.getRemainingSeconds();
     ctx.save();
     ctx.font = '600 12px system-ui, sans-serif';
