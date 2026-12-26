@@ -33,6 +33,25 @@ export class CavernEnvironment {
   }
 
   /**
+   * Return circular collision obstacles for cave formations and amber clusters.
+   * @returns {Array<{x: number, y: number, r: number}>}
+   */
+  getObstacles() {
+    const { width, height } = this;
+    return [
+      // Left & right fossilized amber clusters
+      { x: width * 0.14, y: height - 70, r: 26 },
+      { x: width * 0.84, y: height - 76, r: 30 },
+      // Upper embedded amber veins
+      { x: width * 0.22, y: 60, r: 20 },
+      { x: width * 0.76, y: 54, r: 22 },
+      // Prominent floor stalagmites
+      { x: width * 0.18, y: height - 78, r: 18 },
+      { x: width * 0.82, y: height - 82, r: 20 }
+    ];
+  }
+
+  /**
    * Draw the full cavern background onto the canvas.
    * @param {CanvasRenderingContext2D} ctx
    * @param {boolean} isActive

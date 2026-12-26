@@ -2,11 +2,15 @@
  * Player character inside the fossilized amber cavern.
  */
 export class Player {
-  constructor({ x, y, speed = 220 } = {}) {
+  constructor({ x, y, maxSpeed = 230, accel = 1600, friction = 12 } = {}) {
     this.x = x;
     this.y = y;
+    this.vx = 0;
+    this.vy = 0;
     this.radius = 16;
-    this.speed = speed;
+    this.maxSpeed = maxSpeed;
+    this.accel = accel;
+    this.friction = friction;
     this.facing = 1; // 1 = right, -1 = left
     this.keys = new Set();
   }
@@ -25,43 +29,106 @@ export class Player {
   }
 
   /**
-   * Update player position based on active keyboard controls.
+   * Update player velocity, position, boundary clamping, and obstacle collisions.
    * @param {number} dt - Delta time in seconds
    * @param {{minX: number, maxX: number, minY: number, maxY: number}} bounds
+   * @param {Array<{x: number, y: number, r: number}>} obstacles
    */
-  update(dt, bounds) {
-    let dx = 0;
-    let dy = 0;
+  update(dt, bounds, obstacles = []) {
+    let inputX = 0;
+    let inputY = 0;
 
     if (this.keys.has('ArrowLeft') || this.keys.has('KeyA')) {
-      dx -= 1;
+      inputX -= 1;
       this.facing = -1;
     }
     if (this.keys.has('ArrowRight') || this.keys.has('KeyD')) {
-      dx += 1;
+      inputX += 1;
       this.facing = 1;
     }
     if (this.keys.has('ArrowUp') || this.keys.has('KeyW')) {
-      dy -= 1;
+      inputY -= 1;
     }
     if (this.keys.has('ArrowDown') || this.keys.has('KeyS')) {
-      dy += 1;
+      inputY += 1;
     }
 
-    // Normalize diagonal movement
-    if (dx !== 0 && dy !== 0) {
+    // Normalize diagonal input
+    if (inputX !== 0 && inputY !== 0) {
       const inv = 1 / Math.SQRT2;
-      dx *= inv;
-      dy *= inv;
+      inputX *= inv;
+      inputY *= inv;
     }
 
-    this.x += dx * this.speed * dt;
-    this.y += dy * this.speed * dt;
+    // Apply acceleration or exponential damping
+    if (inputX !== 0) {
+      this.vx += inputX * this.accel * dt;
+    } else {
+      this.vx *= Math.exp(-this.friction * dt);
+      if (Math.abs(this.vx) < 1) this.vx = 0;
+    }
 
-    // Clamp within cavern bounds
+    if (inputY !== 0) {
+      this.vy += inputY * this.accel * dt;
+    } else {
+      this.vy *= Math.exp(-this.friction * dt);
+      if (Math.abs(this.vy) < 1) this.vy = 0;
+    }
+
+    // Clamp total speed
+    const speed = Math.hypot(this.vx, this.vy);
+    if (speed > this.maxSpeed) {
+      const scale = this.maxSpeed / speed;
+      this.vx *= scale;
+      this.vy *= scale;
+    }
+
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
+
+    // Resolve collisions with environmental obstacles
+    for (const obs of obstacles) {
+      const dx = this.x - obs.x;
+      const dy = this.y - obs.y;
+      const minDist = this.radius + obs.r;
+      const distSq = dx * dx + dy * dy;
+
+      if (distSq < minDist * minDist) {
+        const dist = Math.sqrt(distSq) || 0.001;
+        const nx = dx / dist;
+        const ny = dy / dist;
+        const overlap = minDist - dist;
+
+        // Push player out of obstacle
+        this.x += nx * overlap;
+        this.y += ny * overlap;
+
+        // Remove velocity component moving into the obstacle
+        const vn = this.vx * nx + this.vy * ny;
+        if (vn < 0) {
+          this.vx -= vn * nx;
+          this.vy -= vn * ny;
+        }
+      }
+    }
+
+    // Clamp within cavern wall boundaries
     if (bounds) {
-      this.x = Math.max(bounds.minX, Math.min(bounds.maxX, this.x));
-      this.y = Math.max(bounds.minY, Math.min(bounds.maxY, this.y));
+      if (this.x < bounds.minX) {
+        this.x = bounds.minX;
+        if (this.vx < 0) this.vx = 0;
+      } else if (this.x > bounds.maxX) {
+        this.x = bounds.maxX;
+        if (this.vx > 0) this.vx = 0;
+      }
+
+      if (this.y < bounds.minY) {
+        this.y = bounds.minY;
+        if (this.vy < 0) this.vy = 0;
+      } else if (this.y > bounds.maxY) {
+        this.y = bounds.maxY;
+        if (this.vy > 0) this.vy = 0;
+      }
     }
   }
 

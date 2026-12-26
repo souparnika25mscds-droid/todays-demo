@@ -147,12 +147,14 @@ export class GameEngine {
     }
 
     if (this.player && this.canvas) {
-      this.player.update(dt, {
+      const bounds = {
         minX: 68,
         maxX: this.canvas.width - 68,
         minY: 96,
         maxY: this.canvas.height - 64
-      });
+      };
+      const obstacles = this.environment ? this.environment.getObstacles() : [];
+      this.player.update(dt, bounds, obstacles);
     }
   }
 
