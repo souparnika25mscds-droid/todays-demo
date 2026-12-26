@@ -28,6 +28,7 @@ export class GameEngine {
       { name: 'Final', targetBpm: 168, tolerance: 2, intervalScale: 0.45, resinEnabled: true, waterEnabled: true, waterStep: 46 }
     ];
     this.stageIndex = 0;
+    this.unlockedLevel = 1;
     this.isCompleted = false;
     this.targetBpm = this.stages[0].targetBpm;
     this.syncTolerance = this.stages[0].tolerance;
@@ -189,8 +190,6 @@ export class GameEngine {
       this.isSynced = true;
       this.score += 250;
       this.streak += 1;
-      this.feedbackText = 'TEMPO SYNCED!';
-      this.feedbackAlpha = 1;
       this.syncWaveRadius = 12;
       this.syncWaveAlpha = 0.9;
       this.water?.lower(28);
@@ -216,7 +215,10 @@ export class GameEngine {
     }
 
     this.stageIndex += 1;
+    this.unlockedLevel = Math.max(this.unlockedLevel, this.stageIndex + 1);
     const stage = this.stages[this.stageIndex];
+    this.feedbackText = `LEVEL COMPLETE! ${stage.name} Unlocked`;
+    this.feedbackAlpha = 1;
     this.targetBpm = stage.targetBpm;
     this.syncTolerance = stage.tolerance;
     this.resinEnabled = stage.resinEnabled;
@@ -573,6 +575,7 @@ export class GameEngine {
       stageName,
       stageNumber: this.stageIndex + 1,
       totalStages: this.stages.length,
+      unlockedLevel: this.unlockedLevel,
       waterPercent,
       waterTimer,
       isSynced: this.isSynced
