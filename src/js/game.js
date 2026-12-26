@@ -366,8 +366,21 @@ export class GameEngine {
     this.player?.render(ctx);
     this.water?.render(ctx);
     this._drawSyncIndicator(ctx, centerX, 24);
+    this._drawWaterTimer(ctx, width - 18, height - 20);
     this._drawFeedback(ctx, centerX, centerY - 108);
     this._drawPrompt(ctx, centerX, centerY + 95);
+  }
+
+  _drawWaterTimer(ctx, x, y) {
+    if (!this.water) return;
+    const remaining = this.water.getRemainingSeconds();
+    ctx.save();
+    ctx.font = '600 12px system-ui, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = remaining <= 3 && this.isRunning ? '#f87171' : '#fde68a';
+    ctx.fillText(`Water Rise: ${remaining}s`, x, y);
+    ctx.restore();
   }
 
   _drawSyncWave(ctx, cx, cy) {

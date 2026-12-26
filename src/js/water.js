@@ -8,15 +8,20 @@ export class WaterSystem {
     this.minLevel = 16;
     this.maxLevel = height - 95;
     this.level = this.minLevel;
-    this.riseRate = 5.5; // pixels per second
+    this.targetLevel = this.minLevel;
+    this.intervalSeconds = 10;
+    this.elapsedSinceRise = 0;
+    this.riseStep = 28;
     this.wavePhase = 0;
   }
 
   /**
-   * Reset water to its initial low level.
+   * Reset water to its initial low level and timer.
    */
   reset() {
     this.level = this.minLevel;
+    this.targetLevel = this.minLevel;
+    this.elapsedSinceRise = 0;
     this.wavePhase = 0;
   }
 
@@ -25,18 +30,39 @@ export class WaterSystem {
    * @param {number} amount
    */
   lower(amount = 28) {
-    this.level = Math.max(this.minLevel, this.level - amount);
+    this.targetLevel = Math.max(this.minLevel, this.targetLevel - amount);
   }
 
   /**
-   * Advance water rise and surface wave animation.
+   * Return remaining seconds until the next automatic water level increase.
+   * @returns {number}
+   */
+  getRemainingSeconds() {
+    return Math.max(0, Math.ceil(this.intervalSeconds - this.elapsedSinceRise));
+  }
+
+  /**
+   * Advance 10-second water timer, smooth level interpolation, and wave animation.
    * @param {number} dt - Delta time in seconds
    * @param {boolean} isRunning
    */
   update(dt, isRunning) {
     this.wavePhase += dt * 2.6;
-    if (isRunning && this.level < this.maxLevel) {
-      this.level = Math.min(this.maxLevel, this.level + this.riseRate * dt);
+
+    if (isRunning) {
+      this.elapsedSinceRise += dt;
+      if (this.elapsedSinceRise >= this.intervalSeconds) {
+        this.elapsedSinceRise -= this.intervalSeconds;
+        this.targetLevel = Math.min(this.maxLevel, this.targetLevel + this.riseStep);
+      }
+    }
+
+    // Smoothly animate water level toward targetLevel
+    const diff = this.targetLevel - this.level;
+    if (Math.abs(diff) > 0.1) {
+      this.level += diff * Math.min(1, dt * 4);
+    } else {
+      this.level = this.targetLevel;
     }
   }
 
