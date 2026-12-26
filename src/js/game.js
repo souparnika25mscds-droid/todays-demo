@@ -555,11 +555,27 @@ export class GameEngine {
   }
 
   _notifyState() {
+    const stageName = this.stages[this.stageIndex]?.name ?? `Stage ${this.stageIndex + 1}`;
+    const waterPercent = this.water
+      ? Math.round(
+          ((this.water.level - this.water.minLevel) /
+            Math.max(1, this.water.maxLevel - this.water.minLevel)) *
+            100
+        )
+      : 0;
+    const waterTimer = this.water ? this.water.getRemainingSeconds() : 10;
+
     this.onStateChange?.({
       isRunning: this.isRunning,
       bpm: this.bpm,
       score: this.score,
-      streak: this.streak
+      streak: this.streak,
+      stageName,
+      stageNumber: this.stageIndex + 1,
+      totalStages: this.stages.length,
+      waterPercent,
+      waterTimer,
+      isSynced: this.isSynced
     });
   }
 }

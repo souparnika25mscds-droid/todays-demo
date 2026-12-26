@@ -15,6 +15,10 @@
     <main class="game-stage">
       <div class="hud-bar" aria-label="Game HUD">
         <div class="hud-item">
+          <span class="hud-label">Level</span>
+          <span id="level-display" class="hud-value">Intro (1/5)</span>
+        </div>
+        <div class="hud-item">
           <span class="hud-label">Tempo</span>
           <span id="bpm-display" class="hud-value">120 BPM</span>
         </div>
@@ -23,11 +27,18 @@
           <span id="score-display" class="hud-value">0</span>
         </div>
         <div class="hud-item">
-          <span class="hud-label">Streak</span>
-          <span id="streak-display" class="hud-value">0x</span>
+          <span class="hud-label">Water Timer</span>
+          <span id="timer-display" class="hud-value">10s</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">Water Level</span>
+          <div class="hud-bar-track">
+            <div id="water-bar-fill" class="hud-bar-fill" style="width: 0%"></div>
+          </div>
+          <span id="water-display" class="hud-subvalue">0%</span>
         </div>
         <div class="hud-item hud-status">
-          <span class="hud-label">Status</span>
+          <span class="hud-label">Sync</span>
           <span id="status-display" class="hud-value">Ready</span>
         </div>
       </div>

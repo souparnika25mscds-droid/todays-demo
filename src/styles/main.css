@@ -64,8 +64,8 @@ body {
 
 .hud-bar {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 0.65rem;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 0.5rem;
   width: 100%;
   max-width: 640px;
 }
@@ -100,6 +100,32 @@ body {
 
 .hud-status .hud-value {
   color: var(--text-main);
+}
+
+.hud-status.synced .hud-value {
+  color: var(--amber-glow);
+}
+
+.hud-bar-track {
+  width: 100%;
+  height: 6px;
+  background-color: rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 0.3rem;
+}
+
+.hud-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--amber-primary), #38bdf8);
+  transition: width 0.2s ease;
+}
+
+.hud-subvalue {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  margin-top: 0.15rem;
+  font-variant-numeric: tabular-nums;
 }
 
 #game-canvas {

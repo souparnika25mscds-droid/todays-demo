@@ -6,21 +6,39 @@ import { AudioEngine } from './audio.js';
  */
 function init() {
   const canvas = document.getElementById('game-canvas');
+  const levelEl = document.getElementById('level-display');
   const bpmEl = document.getElementById('bpm-display');
   const scoreEl = document.getElementById('score-display');
-  const streakEl = document.getElementById('streak-display');
+  const timerEl = document.getElementById('timer-display');
+  const waterBarEl = document.getElementById('water-bar-fill');
+  const waterEl = document.getElementById('water-display');
   const statusEl = document.getElementById('status-display');
+  const statusItemEl = statusEl.closest('.hud-status');
   const toggleBtn = document.getElementById('toggle-btn');
 
   const audio = new AudioEngine();
   const game = new GameEngine({
     canvas,
     audio,
-    onStateChange: ({ isRunning, bpm, score, streak }) => {
+    onStateChange: ({
+      isRunning,
+      bpm,
+      score,
+      stageName,
+      stageNumber,
+      totalStages,
+      waterPercent,
+      waterTimer,
+      isSynced
+    }) => {
+      levelEl.textContent = `${stageName} (${stageNumber}/${totalStages})`;
       bpmEl.textContent = `${bpm} BPM`;
       scoreEl.textContent = String(score);
-      streakEl.textContent = `${streak}x`;
-      statusEl.textContent = isRunning ? 'Running' : 'Ready';
+      timerEl.textContent = `${waterTimer}s`;
+      waterBarEl.style.width = `${waterPercent}%`;
+      waterEl.textContent = `${waterPercent}%`;
+      statusEl.textContent = !isRunning ? 'Ready' : isSynced ? 'SYNCED' : 'Tuning...';
+      statusItemEl?.classList.toggle('synced', isRunning && isSynced);
       toggleBtn.textContent = isRunning ? 'Stop' : 'Start';
       canvas.classList.toggle('active', isRunning);
     }
