@@ -17,6 +17,9 @@ export class GameEngine {
     // Essential game variables
     this.timing = new TimingSystem(bpm);
     this.bpm = bpm;
+    this.targetBpm = 144;
+    this.syncTolerance = 6;
+    this.isSynced = false;
     this.beatInterval = this.timing.beatInterval;
     this.isRunning = false;
     this.score = 0;
@@ -140,9 +143,28 @@ export class GameEngine {
     this.bpm = newBpm;
     this.timing.setBpm(newBpm);
     this.beatInterval = this.timing.beatInterval;
+    this.checkTempoSync();
     this._notifyState();
     if (!this.isRunning) {
       this.render();
+    }
+  }
+
+  /**
+   * Compare pendulum BPM with the target platform cadence and provide feedback.
+   */
+  checkTempoSync() {
+    const diff = Math.abs(this.bpm - this.targetBpm);
+    const nowSynced = diff <= this.syncTolerance;
+
+    if (nowSynced && !this.isSynced) {
+      this.isSynced = true;
+      this.score += 250;
+      this.streak += 1;
+      this.feedbackText = 'TEMPO SYNCED!';
+      this.feedbackAlpha = 1;
+    } else if (!nowSynced) {
+      this.isSynced = false;
     }
   }
 
@@ -290,8 +312,22 @@ export class GameEngine {
 
     this.metronome?.render(ctx, this.isRunning);
     this.player?.render(ctx);
+    this._drawSyncIndicator(ctx, centerX, 24);
     this._drawFeedback(ctx, centerX, centerY - 108);
     this._drawPrompt(ctx, centerX, centerY + 95);
+  }
+
+  _drawSyncIndicator(ctx, cx, y) {
+    ctx.save();
+    ctx.font = '600 13px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = this.isSynced ? '#fbbf24' : '#a8a29e';
+    const label = this.isSynced
+      ? `SYNCED (${this.bpm} BPM)`
+      : `Target Cadence: ${this.targetBpm} BPM  (Q/E or Drag)`;
+    ctx.fillText(label, cx, y);
+    ctx.restore();
   }
 
   _drawMetronomeRing(ctx, cx, cy) {
