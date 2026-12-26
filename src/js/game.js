@@ -5,6 +5,7 @@ import { MovablePlatform } from './platform.js';
 import { TimingSystem } from './timing.js';
 import { WaterSystem } from './water.js';
 import { ControlLever } from './lever.js';
+import { ResinSystem } from './resin.js';
 
 /**
  * Core game engine, canvas rendering loop, and timing logic for Amber Metronome.
@@ -66,6 +67,8 @@ export class GameEngine {
           new ControlLever({ x: canvas.width * 0.78, y: canvas.height - 44, label: 'East Lever' })
         ]
       : [];
+
+    this.resin = canvas ? new ResinSystem(canvas.width, canvas.height) : null;
 
     this.platforms = canvas
       ? [
@@ -346,6 +349,13 @@ export class GameEngine {
       for (const lever of this.levers) {
         lever.update(surfaceY);
       }
+      this.resin?.update(dt, this.isRunning, surfaceY, this.player, () => {
+        this.streak = 0;
+        this.feedbackText = 'RESIN HIT!';
+        this.feedbackAlpha = 1;
+        this.audio?.playHit('MISS');
+        this._notifyState();
+      });
     }
 
     if (this.isRunning) {
@@ -396,6 +406,7 @@ export class GameEngine {
       lever.render(ctx);
     }
 
+    this.resin?.render(ctx);
     this.player?.render(ctx);
     this.water?.render(ctx);
     this._drawSyncIndicator(ctx, centerX, 24);
