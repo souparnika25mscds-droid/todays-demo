@@ -214,15 +214,35 @@ export class GameEngine {
     }
     this.isSynced = false;
 
-    const baseIntervals = [2, 2, 4];
+    const baseIntervals = [2, 2, 4, 1.5];
+    if (this.stageIndex === 3 && this.platforms.length < 4 && this.canvas) {
+      this.platforms.push(
+        new MovablePlatform({
+          x: this.canvas.width * 0.5,
+          y: this.canvas.height * 0.48,
+          width: 84,
+          moveAxis: 'y',
+          moveRange: 28,
+          phaseOffset: 0.75,
+          cadence: 'double',
+          intervalBeats: 1.5
+        })
+      );
+    }
+
     this.platforms.forEach((platform, i) => {
       platform.intervalBeats = Math.max(0.5, baseIntervals[i % baseIntervals.length] * stage.intervalScale);
       if (this.stageIndex >= 2) {
-        platform.cadence = 'double';
+        const cadences = ['double', 'pulse', 'half', 'steady'];
+        platform.cadence = cadences[i % cadences.length];
       } else {
         platform.cadence = i === 1 ? 'pulse' : 'steady';
       }
     });
+
+    if (this.resin) {
+      this.resin.spawnInterval = this.stageIndex >= 3 ? 1.4 : this.stageIndex >= 2 ? 1.8 : 2.6;
+    }
   }
 
   /**
