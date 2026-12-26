@@ -21,14 +21,15 @@ export class GameEngine {
     this.timing = new TimingSystem(bpm);
     this.bpm = bpm;
     this.stages = [
-      { targetBpm: 144, tolerance: 6, intervalScale: 1.0 },
-      { targetBpm: 96, tolerance: 5, intervalScale: 0.75 },
-      { targetBpm: 162, tolerance: 4, intervalScale: 0.6 },
-      { targetBpm: 78, tolerance: 3, intervalScale: 0.5 }
+      { name: 'Intro', targetBpm: 144, tolerance: 6, intervalScale: 1.0, resinEnabled: false },
+      { name: 'Stage 2', targetBpm: 96, tolerance: 5, intervalScale: 0.75, resinEnabled: true },
+      { name: 'Stage 3', targetBpm: 162, tolerance: 4, intervalScale: 0.6, resinEnabled: true },
+      { name: 'Stage 4', targetBpm: 78, tolerance: 3, intervalScale: 0.5, resinEnabled: true }
     ];
     this.stageIndex = 0;
     this.targetBpm = this.stages[0].targetBpm;
     this.syncTolerance = this.stages[0].tolerance;
+    this.resinEnabled = this.stages[0].resinEnabled;
     this.isSynced = false;
     this.beatInterval = this.timing.beatInterval;
     this.isRunning = false;
@@ -205,6 +206,7 @@ export class GameEngine {
     const stage = this.stages[this.stageIndex];
     this.targetBpm = stage.targetBpm;
     this.syncTolerance = stage.tolerance;
+    this.resinEnabled = stage.resinEnabled;
     this.isSynced = false;
 
     const baseIntervals = [2, 2, 4];
@@ -349,14 +351,16 @@ export class GameEngine {
       for (const lever of this.levers) {
         lever.update(surfaceY);
       }
-      this.resin?.update(dt, this.isRunning, surfaceY, this.player, () => {
-        this.streak = 0;
-        this.score = Math.max(0, this.score - 50);
-        this.feedbackText = 'RESIN HIT! -50';
-        this.feedbackAlpha = 1;
-        this.audio?.playHit('MISS');
-        this._notifyState();
-      });
+      if (this.resinEnabled) {
+        this.resin?.update(dt, this.isRunning, surfaceY, this.player, () => {
+          this.streak = 0;
+          this.score = Math.max(0, this.score - 50);
+          this.feedbackText = 'RESIN HIT! -50';
+          this.feedbackAlpha = 1;
+          this.audio?.playHit('MISS');
+          this._notifyState();
+        });
+      }
     }
 
     if (this.isRunning) {
@@ -407,7 +411,9 @@ export class GameEngine {
       lever.render(ctx);
     }
 
-    this.resin?.render(ctx);
+    if (this.resinEnabled) {
+      this.resin?.render(ctx);
+    }
     this.player?.render(ctx);
     this.water?.render(ctx);
     this._drawSyncIndicator(ctx, centerX, 24);
@@ -446,9 +452,10 @@ export class GameEngine {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = this.isSynced ? '#fbbf24' : '#a8a29e';
+    const stageName = this.stages[this.stageIndex]?.name ?? `Stage ${this.stageIndex + 1}`;
     const label = this.isSynced
       ? `SYNCED (${this.bpm} BPM)`
-      : `Stage ${this.stageIndex + 1} · Target: ${this.targetBpm} BPM (±${this.syncTolerance}) · Q/E or Drag`;
+      : `${stageName} · Target: ${this.targetBpm} BPM (±${this.syncTolerance}) · Q/E or Drag`;
     ctx.fillText(label, cx, y);
     ctx.restore();
   }
