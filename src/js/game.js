@@ -26,6 +26,7 @@ export class GameEngine {
     this.beatProgress = 0;
     this.feedbackText = '';
     this.feedbackAlpha = 0;
+    this.isDraggingSlider = false;
 
     this.environment = canvas
       ? new CavernEnvironment(canvas.width, canvas.height)
@@ -80,6 +81,61 @@ export class GameEngine {
    */
   setKey(code, isPressed) {
     this.player?.setKey(code, isPressed);
+  }
+
+  /**
+   * Adjust the metronome slider weight between Node A and Node B.
+   * @param {number} delta
+   */
+  adjustMetronomeWeight(delta) {
+    if (!this.metronome) return;
+    const newBpm = this.metronome.nudgeSlider(delta);
+    this.setBpm(newBpm);
+  }
+
+  /**
+   * Update BPM and beat interval.
+   * @param {number} newBpm
+   */
+  setBpm(newBpm) {
+    this.bpm = newBpm;
+    this.beatInterval = (60 / this.bpm) * 1000;
+    this._notifyState();
+    if (!this.isRunning) {
+      this.render();
+    }
+  }
+
+  /**
+   * Handle pointer down in canvas coordinates: drag slider or tap beat.
+   * @param {number} x
+   * @param {number} y
+   */
+  handlePointerDown(x, y) {
+    if (this.metronome?.isPointOnBeam(x, y)) {
+      this.isDraggingSlider = true;
+      const pos = this.metronome.getSliderPositionFromX(x);
+      this.setBpm(this.metronome.setSliderPosition(pos));
+      return;
+    }
+    this.handleInput();
+  }
+
+  /**
+   * Handle pointer move in canvas coordinates for dragging the slider.
+   * @param {number} x
+   */
+  handlePointerMove(x) {
+    if (!this.isDraggingSlider || !this.metronome) return;
+    const pos = this.metronome.getSliderPositionFromX(x);
+    this.setBpm(this.metronome.setSliderPosition(pos));
+  }
+
+  /**
+   * End slider drag.
+   */
+  handlePointerUp() {
+    this.isDraggingSlider = false;
   }
 
   /**

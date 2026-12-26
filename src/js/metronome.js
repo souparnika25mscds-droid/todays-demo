@@ -13,16 +13,54 @@ export class AmberMetronome {
     this.nodeA = { x: x - span / 2, y };
     this.nodeB = { x: x + span / 2, y };
 
-    // Movable pendulum weight factor (0.35 = fast/high, 0.85 = slow/low)
+    // Movable pendulum weight factor (0..1 between Node A and Node B)
+    this.sliderPosition = 0.5;
     this.weightPosition = 0.65;
   }
 
   /**
-   * Adjust the pendulum weight position (0..1 along the arm) for tempo puzzles.
+   * Set the slider position (0 = Node A, 1 = Node B) and update weight/BPM.
    * @param {number} position
+   * @returns {number} New BPM
    */
-  setWeightPosition(position) {
-    this.weightPosition = Math.max(0.25, Math.min(0.9, position));
+  setSliderPosition(position) {
+    this.sliderPosition = Math.max(0, Math.min(1, position));
+    // Map 0..1 to 0.85..0.35 along the pendulum arm
+    this.weightPosition = 0.85 - this.sliderPosition * 0.5;
+    this.bpm = Math.round(60 + this.sliderPosition * 120);
+    return this.bpm;
+  }
+
+  /**
+   * Nudge the slider position by a delta (-1..1).
+   * @param {number} delta
+   * @returns {number} New BPM
+   */
+  nudgeSlider(delta) {
+    return this.setSliderPosition(this.sliderPosition + delta);
+  }
+
+  /**
+   * Check if a canvas-space point is near the slidable weight/beam.
+   * @param {number} px
+   * @param {number} py
+   * @returns {boolean}
+   */
+  isPointOnBeam(px, py) {
+    return (
+      px >= this.nodeA.x - 14 &&
+      px <= this.nodeB.x + 14 &&
+      Math.abs(py - this.y) <= 20
+    );
+  }
+
+  /**
+   * Convert a canvas-space X coordinate to a 0..1 slider position.
+   * @param {number} px
+   * @returns {number}
+   */
+  getSliderPositionFromX(px) {
+    return Math.max(0, Math.min(1, (px - this.nodeA.x) / this.span));
   }
 
   /**
@@ -54,6 +92,16 @@ export class AmberMetronome {
     // Two connected amber-resin nodes
     this._drawNode(ctx, this.nodeA.x, this.nodeA.y, isRunning);
     this._drawNode(ctx, this.nodeB.x, this.nodeB.y, isRunning);
+
+    // Slidable weight marker along the beam between Node A and Node B
+    const sliderX = this.nodeA.x + this.span * this.sliderPosition;
+    ctx.fillStyle = '#fbbf24';
+    ctx.strokeStyle = '#fef3c7';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(sliderX, this.y, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
 
     // Pendulum swing angle (-38 deg to +38 deg)
     const maxAngle = 0.66;

@@ -31,14 +31,42 @@ function init() {
     game.toggle();
   });
 
-  canvas.addEventListener('pointerdown', () => {
-    game.handleInput();
+  const toCanvasCoords = (event) => {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: ((event.clientX - rect.left) / rect.width) * canvas.width,
+      y: ((event.clientY - rect.top) / rect.height) * canvas.height
+    };
+  };
+
+  canvas.addEventListener('pointerdown', (event) => {
+    const { x, y } = toCanvasCoords(event);
+    game.handlePointerDown(x, y);
+  });
+
+  window.addEventListener('pointermove', (event) => {
+    const { x } = toCanvasCoords(event);
+    game.handlePointerMove(x);
+  });
+
+  window.addEventListener('pointerup', () => {
+    game.handlePointerUp();
   });
 
   window.addEventListener('keydown', (event) => {
     if (event.code === 'Space') {
       event.preventDefault();
       game.handleInput();
+      return;
+    }
+    if (event.code === 'KeyQ' || event.code === 'BracketLeft') {
+      event.preventDefault();
+      game.adjustMetronomeWeight(-0.05);
+      return;
+    }
+    if (event.code === 'KeyE' || event.code === 'BracketRight') {
+      event.preventDefault();
+      game.adjustMetronomeWeight(0.05);
       return;
     }
     if (
