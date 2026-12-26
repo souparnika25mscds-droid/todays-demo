@@ -4,6 +4,7 @@ import { AmberMetronome } from './metronome.js';
 import { MovablePlatform } from './platform.js';
 import { TimingSystem } from './timing.js';
 import { WaterSystem } from './water.js';
+import { ControlLever } from './lever.js';
 
 /**
  * Core game engine, canvas rendering loop, and timing logic for Amber Metronome.
@@ -58,6 +59,13 @@ export class GameEngine {
       : null;
 
     this.water = canvas ? new WaterSystem(canvas.width, canvas.height) : null;
+
+    this.levers = canvas
+      ? [
+          new ControlLever({ x: canvas.width * 0.22, y: canvas.height - 44, label: 'West Lever' }),
+          new ControlLever({ x: canvas.width * 0.78, y: canvas.height - 44, label: 'East Lever' })
+        ]
+      : [];
 
     this.platforms = canvas
       ? [
@@ -219,6 +227,20 @@ export class GameEngine {
       this.setBpm(this.metronome.setSliderPosition(pos));
       return;
     }
+
+    for (const lever of this.levers) {
+      if (lever.isPointNear(x, y)) {
+        if (lever.toggle()) {
+          this.audio?.playHit('GOOD');
+        } else {
+          this.feedbackText = 'SUBMERGED';
+          this.feedbackAlpha = 1;
+          this.audio?.playHit('MISS');
+        }
+        return;
+      }
+    }
+
     this.handleInput();
   }
 
@@ -319,6 +341,13 @@ export class GameEngine {
     this.metronome?.update(dt, this.isRunning);
     this.water?.update(dt, this.isRunning);
 
+    if (this.water) {
+      const surfaceY = this.water.getSurfaceY();
+      for (const lever of this.levers) {
+        lever.update(surfaceY);
+      }
+    }
+
     if (this.isRunning) {
       for (const platform of this.platforms) {
         platform.update(this.timing);
@@ -363,6 +392,10 @@ export class GameEngine {
 
     this.metronome?.render(ctx, this.isRunning);
     this._drawSyncWave(ctx, centerX, centerY - 42);
+    for (const lever of this.levers) {
+      lever.render(ctx);
+    }
+
     this.player?.render(ctx);
     this.water?.render(ctx);
     this._drawSyncIndicator(ctx, centerX, 24);
