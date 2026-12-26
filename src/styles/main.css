@@ -151,6 +151,28 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 0.75rem;
+}
+
+.btn-secondary {
+  padding: 0.75rem 1.5rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--amber-glow);
+  background-color: var(--bg-hud);
+  border: 1px solid var(--amber-border);
+  border-radius: 9999px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.1s ease;
+}
+
+.btn-secondary:hover {
+  border-color: var(--amber-primary);
+  background-color: rgba(245, 158, 11, 0.12);
+}
+
+.btn-secondary:active {
+  transform: scale(0.97);
 }
 
 .btn-primary {

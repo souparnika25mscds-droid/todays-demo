@@ -15,6 +15,7 @@ function init() {
   const statusEl = document.getElementById('status-display');
   const statusItemEl = statusEl.closest('.hud-status');
   const toggleBtn = document.getElementById('toggle-btn');
+  const quickRestartBtn = document.getElementById('quick-restart-btn');
   const endOverlay = document.getElementById('end-overlay');
   const endTitle = document.getElementById('end-title');
   const endMessage = document.getElementById('end-message');
@@ -69,6 +70,10 @@ function init() {
     game.restart();
   });
 
+  quickRestartBtn.addEventListener('click', () => {
+    game.restart();
+  });
+
   toggleBtn.addEventListener('click', () => {
     game.toggle();
   });
@@ -99,6 +104,11 @@ function init() {
     if (event.code === 'Space') {
       event.preventDefault();
       game.handleInput();
+      return;
+    }
+    if (event.code === 'KeyR') {
+      event.preventDefault();
+      game.restart();
       return;
     }
     if (event.code === 'KeyQ' || event.code === 'BracketLeft') {
