@@ -39,6 +39,9 @@ export class GameEngine {
     this.beatProgress = 0;
     this.feedbackText = '';
     this.feedbackAlpha = 0;
+    this.syncWaveRadius = 0;
+    this.syncWaveAlpha = 0;
+    this.lastPlayedBeat = -1;
     this.isDraggingSlider = false;
 
     this.environment = canvas
@@ -170,6 +173,9 @@ export class GameEngine {
       this.streak += 1;
       this.feedbackText = 'TEMPO SYNCED!';
       this.feedbackAlpha = 1;
+      this.syncWaveRadius = 12;
+      this.syncWaveAlpha = 0.9;
+      this.audio?.playSyncSuccess();
       this._advanceStage();
     } else if (!nowSynced) {
       this.isSynced = false;
@@ -254,6 +260,7 @@ export class GameEngine {
     }
 
     this.feedbackAlpha = 1;
+    this.audio?.playHit(this.feedbackText);
     this._notifyState();
   }
 
@@ -291,8 +298,18 @@ export class GameEngine {
     this.timing.update(timestamp);
     this.beatProgress = this.timing.beatProgress;
 
+    if (this.isRunning && this.timing.totalBeats !== this.lastPlayedBeat) {
+      this.lastPlayedBeat = this.timing.totalBeats;
+      this.audio?.playTick(this.lastPlayedBeat % 4 === 0);
+    }
+
     if (this.feedbackAlpha > 0) {
       this.feedbackAlpha = Math.max(0, this.feedbackAlpha - 0.03);
+    }
+
+    if (this.syncWaveAlpha > 0) {
+      this.syncWaveRadius += 220 * dt;
+      this.syncWaveAlpha = Math.max(0, this.syncWaveAlpha - 1.4 * dt);
     }
 
     this.metronome?.update(dt, this.isRunning);
@@ -340,10 +357,23 @@ export class GameEngine {
     }
 
     this.metronome?.render(ctx, this.isRunning);
+    this._drawSyncWave(ctx, centerX, centerY - 42);
     this.player?.render(ctx);
     this._drawSyncIndicator(ctx, centerX, 24);
     this._drawFeedback(ctx, centerX, centerY - 108);
     this._drawPrompt(ctx, centerX, centerY + 95);
+  }
+
+  _drawSyncWave(ctx, cx, cy) {
+    if (this.syncWaveAlpha <= 0) return;
+    ctx.save();
+    ctx.globalAlpha = this.syncWaveAlpha;
+    ctx.strokeStyle = '#fde68a';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(cx, cy, this.syncWaveRadius, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
   }
 
   _drawSyncIndicator(ctx, cx, y) {
