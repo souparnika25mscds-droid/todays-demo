@@ -107,13 +107,17 @@ export class ResinSystem {
     for (const d of this.droplets) {
       d.update(dt, stopY);
 
-      if (
-        player &&
-        this.hitCooldown <= 0 &&
-        Math.hypot(player.x - d.x, player.y - d.y) < player.radius + d.radius
-      ) {
-        this.hitCooldown = 1.0;
-        onHit?.();
+      if (player && this.hitCooldown <= 0) {
+        const dx = player.x - d.x;
+        const dy = player.y - d.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < player.radius + d.radius) {
+          this.hitCooldown = 1.0;
+          const nx = dist > 0.001 ? dx / dist : 0;
+          const ny = dist > 0.001 ? dy / dist : -1;
+          player.applyHit?.(nx, ny);
+          onHit?.();
+        }
       }
     }
 

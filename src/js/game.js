@@ -351,7 +351,8 @@ export class GameEngine {
       }
       this.resin?.update(dt, this.isRunning, surfaceY, this.player, () => {
         this.streak = 0;
-        this.feedbackText = 'RESIN HIT!';
+        this.score = Math.max(0, this.score - 50);
+        this.feedbackText = 'RESIN HIT! -50';
         this.feedbackAlpha = 1;
         this.audio?.playHit('MISS');
         this._notifyState();

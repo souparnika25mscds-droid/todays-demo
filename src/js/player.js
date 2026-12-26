@@ -13,6 +13,18 @@ export class Player {
     this.friction = friction;
     this.facing = 1; // 1 = right, -1 = left
     this.keys = new Set();
+    this.hitFlash = 0;
+  }
+
+  /**
+   * Trigger a brief damage flash and knockback impulse.
+   * @param {number} nx - Knockback X normal
+   * @param {number} ny - Knockback Y normal
+   */
+  applyHit(nx = 0, ny = -1) {
+    this.hitFlash = 0.35;
+    this.vx += nx * 180;
+    this.vy += ny * 180;
   }
 
   /**
@@ -35,6 +47,10 @@ export class Player {
    * @param {Array<{x: number, y: number, r: number}>} obstacles
    */
   update(dt, bounds, obstacles = []) {
+    if (this.hitFlash > 0) {
+      this.hitFlash = Math.max(0, this.hitFlash - dt);
+    }
+
     let inputX = 0;
     let inputY = 0;
 
@@ -150,8 +166,8 @@ export class Player {
     ctx.fill();
 
     // Cloak / body
-    ctx.fillStyle = '#29201b';
-    ctx.strokeStyle = '#f59e0b';
+    ctx.fillStyle = this.hitFlash > 0 ? '#7f1d1d' : '#29201b';
+    ctx.strokeStyle = this.hitFlash > 0 ? '#f87171' : '#f59e0b';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(0, -16);
