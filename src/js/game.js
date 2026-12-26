@@ -2,6 +2,7 @@ import { CavernEnvironment } from './environment.js';
 import { Player } from './player.js';
 import { AmberMetronome } from './metronome.js';
 import { MovablePlatform } from './platform.js';
+import { TimingSystem } from './timing.js';
 
 /**
  * Core game engine, canvas rendering loop, and timing logic for Amber Metronome.
@@ -14,8 +15,9 @@ export class GameEngine {
     this.onStateChange = onStateChange;
 
     // Essential game variables
+    this.timing = new TimingSystem(bpm);
     this.bpm = bpm;
-    this.beatInterval = (60 / this.bpm) * 1000;
+    this.beatInterval = this.timing.beatInterval;
     this.isRunning = false;
     this.score = 0;
     this.streak = 0;
@@ -49,7 +51,9 @@ export class GameEngine {
             width: 96,
             moveAxis: 'x',
             moveRange: 38,
-            phaseOffset: 0
+            phaseOffset: 0,
+            cadence: 'steady',
+            intervalBeats: 2
           }),
           new MovablePlatform({
             x: canvas.width * 0.75,
@@ -57,7 +61,9 @@ export class GameEngine {
             width: 96,
             moveAxis: 'y',
             moveRange: 34,
-            phaseOffset: 0.25
+            phaseOffset: 0.25,
+            cadence: 'pulse',
+            intervalBeats: 2
           }),
           new MovablePlatform({
             x: canvas.width * 0.5,
@@ -65,7 +71,9 @@ export class GameEngine {
             width: 112,
             moveAxis: 'x',
             moveRange: 48,
-            phaseOffset: 0.5
+            phaseOffset: 0.5,
+            cadence: 'half',
+            intervalBeats: 4
           })
         ]
       : [];
@@ -90,6 +98,7 @@ export class GameEngine {
       this.audio?.init();
       const now = performance.now();
       this.lastFrameTime = now;
+      this.timing.reset(now);
       this.lastBeatTime = now;
       this.beatProgress = 0;
       this._startLoop();
@@ -129,7 +138,8 @@ export class GameEngine {
    */
   setBpm(newBpm) {
     this.bpm = newBpm;
-    this.beatInterval = (60 / this.bpm) * 1000;
+    this.timing.setBpm(newBpm);
+    this.beatInterval = this.timing.beatInterval;
     this._notifyState();
     if (!this.isRunning) {
       this.render();
@@ -227,11 +237,8 @@ export class GameEngine {
       : 0;
     this.lastFrameTime = timestamp;
 
-    const elapsed = timestamp - this.lastBeatTime;
-    if (elapsed >= this.beatInterval) {
-      this.lastBeatTime = timestamp - (elapsed % this.beatInterval);
-    }
-    this.beatProgress = (timestamp - this.lastBeatTime) / this.beatInterval;
+    this.timing.update(timestamp);
+    this.beatProgress = this.timing.beatProgress;
 
     if (this.feedbackAlpha > 0) {
       this.feedbackAlpha = Math.max(0, this.feedbackAlpha - 0.03);
@@ -241,7 +248,7 @@ export class GameEngine {
 
     if (this.isRunning) {
       for (const platform of this.platforms) {
-        platform.update(this.beatProgress);
+        platform.update(this.timing);
       }
     }
 

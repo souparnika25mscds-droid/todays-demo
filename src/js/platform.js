@@ -9,7 +9,9 @@ export class MovablePlatform {
     height = 16,
     moveAxis = 'x',
     moveRange = 48,
-    phaseOffset = 0
+    phaseOffset = 0,
+    cadence = 'steady',
+    intervalBeats = 1
   } = {}) {
     this.baseX = x;
     this.baseY = y;
@@ -20,15 +22,21 @@ export class MovablePlatform {
     this.moveAxis = moveAxis;
     this.moveRange = moveRange;
     this.phaseOffset = phaseOffset;
+    this.cadence = cadence;
+    this.intervalBeats = intervalBeats;
   }
 
   /**
-   * Update platform position based on normalized metronome beat progress (0..1).
-   * @param {number} beatProgress
+   * Update platform position using the game's TimingSystem.
+   * @param {import('./timing.js').TimingSystem} timing
    */
-  update(beatProgress) {
-    const phase = (beatProgress + this.phaseOffset) * Math.PI * 2;
-    const offset = Math.sin(phase) * this.moveRange;
+  update(timing) {
+    const factor = timing.getPatternValue(
+      this.cadence,
+      this.intervalBeats,
+      this.phaseOffset
+    );
+    const offset = factor * this.moveRange;
 
     if (this.moveAxis === 'x') {
       this.x = this.baseX + offset;
