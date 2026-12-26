@@ -24,9 +24,11 @@ export class GameEngine {
       { name: 'Intro', targetBpm: 144, tolerance: 6, intervalScale: 1.0, resinEnabled: false, waterEnabled: false, waterStep: 28 },
       { name: 'Level 2', targetBpm: 96, tolerance: 5, intervalScale: 0.75, resinEnabled: true, waterEnabled: true, waterStep: 28 },
       { name: 'Level 3', targetBpm: 162, tolerance: 4, intervalScale: 0.6, resinEnabled: true, waterEnabled: true, waterStep: 34 },
-      { name: 'Level 4', targetBpm: 78, tolerance: 3, intervalScale: 0.5, resinEnabled: true, waterEnabled: true, waterStep: 40 }
+      { name: 'Level 4', targetBpm: 78, tolerance: 3, intervalScale: 0.5, resinEnabled: true, waterEnabled: true, waterStep: 40 },
+      { name: 'Final', targetBpm: 168, tolerance: 2, intervalScale: 0.45, resinEnabled: true, waterEnabled: true, waterStep: 46 }
     ];
     this.stageIndex = 0;
+    this.isCompleted = false;
     this.targetBpm = this.stages[0].targetBpm;
     this.syncTolerance = this.stages[0].tolerance;
     this.resinEnabled = this.stages[0].resinEnabled;
@@ -203,7 +205,17 @@ export class GameEngine {
    * Advance to the next tempo pattern and increase platform speed/difficulty.
    */
   _advanceStage() {
-    this.stageIndex = (this.stageIndex + 1) % this.stages.length;
+    if (this.stageIndex >= this.stages.length - 1) {
+      this.isCompleted = true;
+      this.score += 1000;
+      this.feedbackText = 'CAVERN MASTERED!';
+      this.feedbackAlpha = 1;
+      this.water?.reset();
+      this._notifyState();
+      return;
+    }
+
+    this.stageIndex += 1;
     const stage = this.stages[this.stageIndex];
     this.targetBpm = stage.targetBpm;
     this.syncTolerance = stage.tolerance;
@@ -478,9 +490,11 @@ export class GameEngine {
     ctx.textBaseline = 'middle';
     ctx.fillStyle = this.isSynced ? '#fbbf24' : '#a8a29e';
     const stageName = this.stages[this.stageIndex]?.name ?? `Stage ${this.stageIndex + 1}`;
-    const label = this.isSynced
-      ? `SYNCED (${this.bpm} BPM)`
-      : `${stageName} · Target: ${this.targetBpm} BPM (±${this.syncTolerance}) · Q/E or Drag`;
+    const label = this.isCompleted
+      ? `GAME COMPLETE! Final Score: ${this.score}`
+      : this.isSynced
+        ? `SYNCED (${this.bpm} BPM)`
+        : `${stageName} · Target: ${this.targetBpm} BPM (±${this.syncTolerance}) · Q/E or Drag`;
     ctx.fillText(label, cx, y);
     ctx.restore();
   }
