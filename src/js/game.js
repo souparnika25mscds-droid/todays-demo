@@ -1,3 +1,5 @@
+import { CavernEnvironment } from './environment.js';
+
 /**
  * Core game state, canvas rendering, and timing logic for Amber Metronome.
  */
@@ -8,6 +10,9 @@ export class GameEngine {
     this.audio = audio;
     this.bpm = bpm;
     this.isRunning = false;
+    this.environment = canvas
+      ? new CavernEnvironment(canvas.width, canvas.height)
+      : null;
   }
 
   /**
@@ -52,9 +57,13 @@ export class GameEngine {
     const { width, height } = this.canvas;
     const ctx = this.ctx;
 
-    // Clear canvas
-    ctx.fillStyle = '#1f1a17';
-    ctx.fillRect(0, 0, width, height);
+    // Draw underground cavern environment
+    if (this.environment) {
+      this.environment.render(ctx, this.isRunning);
+    } else {
+      ctx.fillStyle = '#1f1a17';
+      ctx.fillRect(0, 0, width, height);
+    }
 
     // Center metronome ring
     const centerX = width / 2;
