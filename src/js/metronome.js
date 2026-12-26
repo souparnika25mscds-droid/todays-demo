@@ -16,6 +16,12 @@ export class AmberMetronome {
     // Movable pendulum weight factor (0..1 between Node A and Node B)
     this.sliderPosition = 0.5;
     this.weightPosition = 0.65;
+
+    // Pendulum physics state
+    this.maxAngle = 0.68;
+    this.angle = 0;
+    this.angularVelocity = 0;
+    this.gravity = 18;
   }
 
   /**
@@ -64,12 +70,53 @@ export class AmberMetronome {
   }
 
   /**
-   * Render the two-node amber-resin frame, connecting beam, and pendulum weight.
-   * @param {CanvasRenderingContext2D} ctx
-   * @param {number} beatProgress - Normalized 0..1 progress within the current beat
+   * Update pendulum physics based on weight position.
+   * @param {number} dt - Delta time in seconds
    * @param {boolean} isRunning
    */
-  render(ctx, beatProgress = 0, isRunning = false) {
+  update(dt, isRunning) {
+    if (!isRunning) {
+      // Smoothly damp back to vertical rest when stopped
+      this.angularVelocity *= Math.exp(-6 * dt);
+      this.angle *= Math.exp(-6 * dt);
+      if (Math.abs(this.angle) < 0.001 && Math.abs(this.angularVelocity) < 0.001) {
+        this.angle = 0;
+        this.angularVelocity = 0;
+      }
+      return;
+    }
+
+    // Kick off swing from rest
+    if (this.angle === 0 && this.angularVelocity === 0) {
+      this.angle = this.maxAngle;
+    }
+
+    // Effective length scales with weightPosition (higher weight = shorter L = faster swing)
+    const effectiveLength = 0.35 + this.weightPosition * 0.9;
+    const angularAccel = -(this.gravity / effectiveLength) * Math.sin(this.angle);
+
+    this.angularVelocity += angularAccel * dt;
+    this.angle += this.angularVelocity * dt;
+
+    // Gentle amplitude regulation to counter numerical drift
+    const currentAmp = Math.hypot(
+      this.angle,
+      this.angularVelocity / Math.sqrt(this.gravity / effectiveLength)
+    );
+    if (currentAmp > 0.001) {
+      const targetRatio = this.maxAngle / currentAmp;
+      const blend = 1 + (targetRatio - 1) * Math.min(1, dt * 2);
+      this.angle *= blend;
+      this.angularVelocity *= blend;
+    }
+  }
+
+  /**
+   * Render the two-node amber-resin frame, connecting beam, and pendulum weight.
+   * @param {CanvasRenderingContext2D} ctx
+   * @param {boolean} isRunning
+   */
+  render(ctx, isRunning = false) {
     ctx.save();
 
     // Connecting amber-resin beam between Node A and Node B
@@ -103,30 +150,28 @@ export class AmberMetronome {
     ctx.fill();
     ctx.stroke();
 
-    // Pendulum swing angle (-38 deg to +38 deg)
-    const maxAngle = 0.66;
-    const swing = isRunning ? Math.sin(beatProgress * Math.PI * 2) * maxAngle : 0;
-    const tipX = this.x + Math.sin(swing) * this.armLength;
-    const tipY = this.y + Math.cos(swing) * this.armLength;
+    // Rotate pendulum arm and weight around pivot using physics angle
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    ctx.rotate(-this.angle);
 
     // Pendulum arm
     ctx.strokeStyle = '#b45309';
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(this.x, this.y);
-    ctx.lineTo(tipX, tipY);
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, this.armLength);
     ctx.stroke();
 
     // Movable amber-resin pendulum weight along the arm
-    const weightX = this.x + Math.sin(swing) * (this.armLength * this.weightPosition);
-    const weightY = this.y + Math.cos(swing) * (this.armLength * this.weightPosition);
+    const weightY = this.armLength * this.weightPosition;
 
-    const glow = ctx.createRadialGradient(weightX, weightY, 2, weightX, weightY, 24);
+    const glow = ctx.createRadialGradient(0, weightY, 2, 0, weightY, 24);
     glow.addColorStop(0, isRunning ? 'rgba(251, 191, 36, 0.55)' : 'rgba(245, 158, 11, 0.2)');
     glow.addColorStop(1, 'rgba(245, 158, 11, 0)');
     ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(weightX, weightY, 24, 0, Math.PI * 2);
+    ctx.arc(0, weightY, 24, 0, Math.PI * 2);
     ctx.fill();
 
     // Faceted amber weight
@@ -134,13 +179,15 @@ export class AmberMetronome {
     ctx.strokeStyle = '#fde68a';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.moveTo(weightX, weightY - 11);
-    ctx.lineTo(weightX + 9, weightY);
-    ctx.lineTo(weightX, weightY + 11);
-    ctx.lineTo(weightX - 9, weightY);
+    ctx.moveTo(0, weightY - 11);
+    ctx.lineTo(9, weightY);
+    ctx.lineTo(0, weightY + 11);
+    ctx.lineTo(-9, weightY);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+
+    ctx.restore();
 
     ctx.restore();
   }

@@ -207,6 +207,8 @@ export class GameEngine {
       this.feedbackAlpha = Math.max(0, this.feedbackAlpha - 0.03);
     }
 
+    this.metronome?.update(dt, this.isRunning);
+
     if (this.player && this.canvas) {
       const bounds = {
         minX: 68,
@@ -239,7 +241,7 @@ export class GameEngine {
       ctx.fillRect(0, 0, width, height);
     }
 
-    this.metronome?.render(ctx, this.beatProgress, this.isRunning);
+    this.metronome?.render(ctx, this.isRunning);
     this.player?.render(ctx);
     this._drawFeedback(ctx, centerX, centerY - 108);
     this._drawPrompt(ctx, centerX, centerY + 95);
