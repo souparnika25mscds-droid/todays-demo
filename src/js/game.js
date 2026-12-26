@@ -1,15 +1,29 @@
 import { CavernEnvironment } from './environment.js';
 
 /**
- * Core game state, canvas rendering, and timing logic for Amber Metronome.
+ * Core game engine, canvas rendering loop, and timing logic for Amber Metronome.
  */
 export class GameEngine {
-  constructor({ canvas, audio, bpm = 120 } = {}) {
+  constructor({ canvas, audio, bpm = 120, onStateChange = null } = {}) {
     this.canvas = canvas;
     this.ctx = canvas ? canvas.getContext('2d') : null;
     this.audio = audio;
+    this.onStateChange = onStateChange;
+
+    // Essential game variables
     this.bpm = bpm;
+    this.beatInterval = (60 / this.bpm) * 1000;
     this.isRunning = false;
+    this.score = 0;
+    this.streak = 0;
+
+    // Timing & animation state
+    this.animationFrameId = null;
+    this.lastBeatTime = 0;
+    this.beatProgress = 0;
+    this.feedbackText = '';
+    this.feedbackAlpha = 0;
+
     this.environment = canvas
       ? new CavernEnvironment(canvas.width, canvas.height)
       : null;
@@ -19,35 +33,100 @@ export class GameEngine {
    * Initialize and draw the main game screen.
    */
   init() {
+    this._notifyState();
     this.render();
   }
 
   /**
-   * Toggle the metronome/game state between running and stopped.
+   * Start or stop the game loop.
    * @returns {boolean} The new running state.
    */
   toggle() {
     this.isRunning = !this.isRunning;
+
     if (this.isRunning) {
       this.audio?.init();
+      this.lastBeatTime = performance.now();
+      this.beatProgress = 0;
+      this._startLoop();
+    } else {
+      this._stopLoop();
+      this.beatProgress = 0;
+      this.feedbackAlpha = 0;
+      this.render();
     }
-    this.render();
+
+    this._notifyState();
     return this.isRunning;
   }
 
   /**
-   * Handle player interaction on the canvas or keyboard.
+   * Handle player input (tap/click or Spacebar) and evaluate beat timing.
    */
   handleInput() {
     if (!this.isRunning) {
       return;
     }
-    // Placeholder for beat-hit / player interaction logic
-    this.render();
+
+    // Distance from nearest beat (0.0 = exact beat, 0.5 = off-beat)
+    const distFromBeat = Math.min(this.beatProgress, 1 - this.beatProgress);
+
+    if (distFromBeat <= 0.12) {
+      this.streak += 1;
+      this.score += 100 + this.streak * 10;
+      this.feedbackText = 'PERFECT';
+    } else if (distFromBeat <= 0.24) {
+      this.streak += 1;
+      this.score += 50;
+      this.feedbackText = 'GOOD';
+    } else {
+      this.streak = 0;
+      this.feedbackText = 'MISS';
+    }
+
+    this.feedbackAlpha = 1;
+    this._notifyState();
+  }
+
+  _startLoop() {
+    if (this.animationFrameId !== null) {
+      return;
+    }
+    const tick = (timestamp) => {
+      this.update(timestamp);
+      this.render();
+      if (this.isRunning) {
+        this.animationFrameId = requestAnimationFrame(tick);
+      }
+    };
+    this.animationFrameId = requestAnimationFrame(tick);
+  }
+
+  _stopLoop() {
+    if (this.animationFrameId !== null) {
+      cancelAnimationFrame(this.animationFrameId);
+      this.animationFrameId = null;
+    }
   }
 
   /**
-   * Render the current game environment onto the HTML5 Canvas.
+   * Update beat timing and transient visual feedback.
+   * @param {number} timestamp
+   */
+  update(timestamp) {
+    const elapsed = timestamp - this.lastBeatTime;
+    if (elapsed >= this.beatInterval) {
+      this.lastBeatTime = timestamp - (elapsed % this.beatInterval);
+    }
+    this.beatProgress = (timestamp - this.lastBeatTime) / this.beatInterval;
+
+    if (this.feedbackAlpha > 0) {
+      this.feedbackAlpha = Math.max(0, this.feedbackAlpha - 0.03);
+    }
+  }
+
+  /**
+   * Render the cavern background, metronome ring, beat pulse, and feedback.
    */
   render() {
     if (!this.ctx || !this.canvas) {
@@ -56,8 +135,9 @@ export class GameEngine {
 
     const { width, height } = this.canvas;
     const ctx = this.ctx;
+    const centerX = width / 2;
+    const centerY = height / 2;
 
-    // Draw underground cavern environment
     if (this.environment) {
       this.environment.render(ctx, this.isRunning);
     } else {
@@ -65,26 +145,73 @@ export class GameEngine {
       ctx.fillRect(0, 0, width, height);
     }
 
-    // Center metronome ring
-    const centerX = width / 2;
-    const centerY = height / 2;
-    const radius = 72;
+    this._drawMetronomeRing(ctx, centerX, centerY);
+    this._drawBeatPulse(ctx, centerX, centerY);
+    this._drawFeedback(ctx, centerX, centerY - 108);
+    this._drawPrompt(ctx, centerX, centerY);
+  }
+
+  _drawMetronomeRing(ctx, cx, cy) {
+    const baseRadius = 72;
+    const pulse = this.isRunning ? Math.sin(this.beatProgress * Math.PI) * 6 : 0;
 
     ctx.beginPath();
-    ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+    ctx.arc(cx, cy, baseRadius + pulse, 0, Math.PI * 2);
     ctx.strokeStyle = this.isRunning ? '#f59e0b' : '#78350f';
     ctx.lineWidth = 4;
     ctx.stroke();
+  }
 
-    // Prompt text
+  _drawBeatPulse(ctx, cx, cy) {
+    if (!this.isRunning) {
+      return;
+    }
+
+    // Sweeping amber indicator around the ring
+    const angle = -Math.PI / 2 + this.beatProgress * Math.PI * 2;
+    const radius = 72;
+    const x = cx + Math.cos(angle) * radius;
+    const y = cy + Math.sin(angle) * radius;
+
+    ctx.beginPath();
+    ctx.arc(x, y, 7, 0, Math.PI * 2);
+    ctx.fillStyle = '#fde68a';
+    ctx.fill();
+  }
+
+  _drawFeedback(ctx, cx, cy) {
+    if (this.feedbackAlpha <= 0 || !this.feedbackText) {
+      return;
+    }
+
+    ctx.save();
+    ctx.globalAlpha = this.feedbackAlpha;
+    ctx.fillStyle = this.feedbackText === 'MISS' ? '#f87171' : '#fbbf24';
+    ctx.font = '700 20px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(this.feedbackText, cx, cy);
+    ctx.restore();
+  }
+
+  _drawPrompt(ctx, cx, cy) {
     ctx.fillStyle = this.isRunning ? '#fef3c7' : '#a8a29e';
-    ctx.font = '600 18px system-ui, sans-serif';
+    ctx.font = '600 16px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(
       this.isRunning ? 'Tap or Press Space' : 'Press Start',
-      centerX,
-      centerY
+      cx,
+      cy
     );
+  }
+
+  _notifyState() {
+    this.onStateChange?.({
+      isRunning: this.isRunning,
+      bpm: this.bpm,
+      score: this.score,
+      streak: this.streak
+    });
   }
 }
