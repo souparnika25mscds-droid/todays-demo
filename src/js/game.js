@@ -1,6 +1,7 @@
 import { CavernEnvironment } from './environment.js';
 import { Player } from './player.js';
 import { AmberMetronome } from './metronome.js';
+import { MovablePlatform } from './platform.js';
 
 /**
  * Core game engine, canvas rendering loop, and timing logic for Amber Metronome.
@@ -39,6 +40,35 @@ export class GameEngine {
     this.metronome = canvas
       ? new AmberMetronome({ x: canvas.width / 2, y: canvas.height / 2 - 42, bpm })
       : null;
+
+    this.platforms = canvas
+      ? [
+          new MovablePlatform({
+            x: canvas.width * 0.25,
+            y: canvas.height * 0.62,
+            width: 96,
+            moveAxis: 'x',
+            moveRange: 38,
+            phaseOffset: 0
+          }),
+          new MovablePlatform({
+            x: canvas.width * 0.75,
+            y: canvas.height * 0.58,
+            width: 96,
+            moveAxis: 'y',
+            moveRange: 34,
+            phaseOffset: 0.25
+          }),
+          new MovablePlatform({
+            x: canvas.width * 0.5,
+            y: canvas.height * 0.76,
+            width: 112,
+            moveAxis: 'x',
+            moveRange: 48,
+            phaseOffset: 0.5
+          })
+        ]
+      : [];
   }
 
   /**
@@ -209,6 +239,12 @@ export class GameEngine {
 
     this.metronome?.update(dt, this.isRunning);
 
+    if (this.isRunning) {
+      for (const platform of this.platforms) {
+        platform.update(this.beatProgress);
+      }
+    }
+
     if (this.player && this.canvas) {
       const bounds = {
         minX: 68,
@@ -239,6 +275,10 @@ export class GameEngine {
     } else {
       ctx.fillStyle = '#1f1a17';
       ctx.fillRect(0, 0, width, height);
+    }
+
+    for (const platform of this.platforms) {
+      platform.render(ctx, this.isRunning);
     }
 
     this.metronome?.render(ctx, this.isRunning);
