@@ -3,6 +3,7 @@ import { Player } from './player.js';
 import { AmberMetronome } from './metronome.js';
 import { MovablePlatform } from './platform.js';
 import { TimingSystem } from './timing.js';
+import { WaterSystem } from './water.js';
 
 /**
  * Core game engine, canvas rendering loop, and timing logic for Amber Metronome.
@@ -55,6 +56,8 @@ export class GameEngine {
     this.metronome = canvas
       ? new AmberMetronome({ x: canvas.width / 2, y: canvas.height / 2 - 42, bpm })
       : null;
+
+    this.water = canvas ? new WaterSystem(canvas.width, canvas.height) : null;
 
     this.platforms = canvas
       ? [
@@ -175,6 +178,7 @@ export class GameEngine {
       this.feedbackAlpha = 1;
       this.syncWaveRadius = 12;
       this.syncWaveAlpha = 0.9;
+      this.water?.lower(28);
       this.audio?.playSyncSuccess();
       this._advanceStage();
     } else if (!nowSynced) {
@@ -313,6 +317,7 @@ export class GameEngine {
     }
 
     this.metronome?.update(dt, this.isRunning);
+    this.water?.update(dt, this.isRunning);
 
     if (this.isRunning) {
       for (const platform of this.platforms) {
@@ -359,6 +364,7 @@ export class GameEngine {
     this.metronome?.render(ctx, this.isRunning);
     this._drawSyncWave(ctx, centerX, centerY - 42);
     this.player?.render(ctx);
+    this.water?.render(ctx);
     this._drawSyncIndicator(ctx, centerX, 24);
     this._drawFeedback(ctx, centerX, centerY - 108);
     this._drawPrompt(ctx, centerX, centerY + 95);
