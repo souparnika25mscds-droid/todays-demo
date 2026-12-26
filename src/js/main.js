@@ -15,6 +15,10 @@ function init() {
   const statusEl = document.getElementById('status-display');
   const statusItemEl = statusEl.closest('.hud-status');
   const toggleBtn = document.getElementById('toggle-btn');
+  const endOverlay = document.getElementById('end-overlay');
+  const endTitle = document.getElementById('end-title');
+  const endMessage = document.getElementById('end-message');
+  const restartBtn = document.getElementById('restart-btn');
 
   const audio = new AudioEngine();
   const game = new GameEngine({
@@ -29,7 +33,9 @@ function init() {
       totalStages,
       waterPercent,
       waterTimer,
-      isSynced
+      isSynced,
+      isCompleted,
+      isGameOver
     }) => {
       levelEl.textContent = `${stageName} (${stageNumber}/${totalStages})`;
       bpmEl.textContent = `${bpm} BPM`;
@@ -41,9 +47,27 @@ function init() {
       statusItemEl?.classList.toggle('synced', isRunning && isSynced);
       toggleBtn.textContent = isRunning ? 'Stop' : 'Start';
       canvas.classList.toggle('active', isRunning);
+
+      if (isCompleted) {
+        endTitle.textContent = 'Cavern Mastered!';
+        endMessage.textContent = `You synchronized every amber cadence. Final Score: ${score}`;
+        restartBtn.textContent = 'Play Again';
+        endOverlay.classList.remove('hidden');
+      } else if (isGameOver) {
+        endTitle.textContent = 'Cavern Flooded';
+        endMessage.textContent = `The rising water submerged the cavern. Final Score: ${score}`;
+        restartBtn.textContent = 'Retry';
+        endOverlay.classList.remove('hidden');
+      } else {
+        endOverlay.classList.add('hidden');
+      }
     }
   });
   game.init();
+
+  restartBtn.addEventListener('click', () => {
+    game.restart();
+  });
 
   toggleBtn.addEventListener('click', () => {
     game.toggle();

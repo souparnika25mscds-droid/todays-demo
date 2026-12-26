@@ -30,6 +30,7 @@ export class GameEngine {
     this.stageIndex = 0;
     this.unlockedLevel = 1;
     this.isCompleted = false;
+    this.isGameOver = false;
     this.targetBpm = this.stages[0].targetBpm;
     this.syncTolerance = this.stages[0].tolerance;
     this.resinEnabled = this.stages[0].resinEnabled;
@@ -206,6 +207,8 @@ export class GameEngine {
   _advanceStage() {
     if (this.stageIndex >= this.stages.length - 1) {
       this.isCompleted = true;
+      this.isRunning = false;
+      this._stopLoop();
       this.score += 1000;
       this.feedbackText = 'CAVERN MASTERED!';
       this.feedbackAlpha = 1;
@@ -356,6 +359,33 @@ export class GameEngine {
   }
 
   /**
+   * Reset the game to Level 1 for a fresh playthrough.
+   */
+  restart() {
+    this._stopLoop();
+    this.isRunning = false;
+    this.isCompleted = false;
+    this.isGameOver = false;
+    this.stageIndex = 0;
+    this.score = 0;
+    this.streak = 0;
+    this.isSynced = false;
+    this.feedbackText = '';
+    this.feedbackAlpha = 0;
+    this.syncWaveAlpha = 0;
+    this.targetBpm = this.stages[0].targetBpm;
+    this.syncTolerance = this.stages[0].tolerance;
+    this.resinEnabled = this.stages[0].resinEnabled;
+    this.waterEnabled = this.stages[0].waterEnabled;
+    this.water?.reset();
+    if (this.resin) {
+      this.resin.droplets = [];
+    }
+    this._notifyState();
+    this.render();
+  }
+
+  /**
    * Update beat timing and transient visual feedback.
    * @param {number} timestamp
    */
@@ -384,6 +414,15 @@ export class GameEngine {
 
     this.metronome?.update(dt, this.isRunning);
     this.water?.update(dt, this.isRunning && this.waterEnabled);
+
+    if (this.waterEnabled && this.water && this.water.level >= this.water.maxLevel) {
+      this.isGameOver = true;
+      this.isRunning = false;
+      this._stopLoop();
+      this.audio?.playHit('MISS');
+      this._notifyState();
+      return;
+    }
 
     if (this.water) {
       const surfaceY = this.water.getSurfaceY();
@@ -578,7 +617,9 @@ export class GameEngine {
       unlockedLevel: this.unlockedLevel,
       waterPercent,
       waterTimer,
-      isSynced: this.isSynced
+      isSynced: this.isSynced,
+      isCompleted: this.isCompleted,
+      isGameOver: this.isGameOver
     });
   }
 }

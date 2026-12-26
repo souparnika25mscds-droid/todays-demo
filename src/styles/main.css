@@ -176,6 +176,50 @@ body {
   transform: scale(0.97);
 }
 
+.game-stage {
+  position: relative;
+}
+
+.end-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(11, 8, 7, 0.78);
+  backdrop-filter: blur(4px);
+  border-radius: 14px;
+  z-index: 10;
+}
+
+.end-overlay.hidden {
+  display: none;
+}
+
+.end-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 2rem 2.25rem;
+  background-color: var(--bg-surface);
+  border: 2px solid var(--amber-primary);
+  border-radius: 16px;
+  text-align: center;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.7), 0 0 28px rgba(245, 158, 11, 0.25);
+}
+
+.end-card h2 {
+  font-size: 1.6rem;
+  color: var(--amber-glow);
+}
+
+.end-card p {
+  font-size: 0.95rem;
+  color: var(--text-main);
+  max-width: 280px;
+}
+
 @media (max-width: 520px) {
   .hud-bar {
     grid-template-columns: repeat(2, 1fr);
